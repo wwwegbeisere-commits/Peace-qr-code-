@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barcode Scanner App</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background: #0f172a;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+button {
+    padding: 15px;
+    font-size: 16px;
+    margin: 10px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+}
+
+#scanBtn {
+    background: #22c55e;
+    color: white;
+}
+
+#stopBtn {
+    background: red;
+    color: white;
+}
+
+#reader {
+    width: 100%;
+    max-width: 400px;
+    margin: auto;
+}
+
+.history {
+    margin-top: 20px;
+    text-align: left;
+}
+
+.history-item {
+    background: #1e293b;
+    padding: 10px;
+    margin: 5px;
+    border-radius: 8px;
+    word-break: break-all;
+}
+</style>
+</head>
+
+<body>
+
+<h2>📷 Barcode Scanner</h2>
+
+<button id="scanBtn">Start Scan</button>
+<button id="stopBtn">Stop Scan</button>
+
+<div id="reader"></div>
+
+<h3>Result:</h3>
+<p id="result">No scan yet</p>
+
+<h3>History</h3>
+<div id="history" class="history"></div>
+
+<script>
+
+let scanner;
+const resultText = document.getElementById("result");
+const historyDiv = document.getElementById("history");
+
+// LOAD HISTORY FROM STORAGE
+function loadHistory() {
+    const data = JSON.parse(localStorage.getItem("scanHistory")) || [];
+    historyDiv.innerHTML = "";
+    data.reverse().forEach(item => {
+        let div = document.createElement("div");
+        div.className = "history-item";
+        div.innerText = item;
+        div.onclick = () => {
+            window.open(item, "_blank");
+        };
+        historyDiv.appendChild(div);
+    });
+}
+
+// SAVE HISTORY
+function saveHistory(value) {
+    let data = JSON.parse(localStorage.getItem("scanHistory")) || [];
+    data.push(value);
+    localStorage.setItem("scanHistory", JSON.stringify(data));
+}
+
+// START SCAN
+document.getElementById("scanBtn").onclick = () => {
+    scanner = new Html5Qrcode("reader");
+
+    scanner.start(
+        { facingMode: "environment" },
+        {
+            fps: 10,
+            qrbox: 250
+        },
+        (decodedText) => {
+            resultText.innerText = decodedText;
+
+            saveHistory(decodedText);
+            loadHistory();
+
+            // AUTO OPEN LINK IF IT IS URL
+            if (decodedText.startsWith("http")) {
+                window.open(decodedText, "_blank");
+            }
+
+            scanner.stop();
+        },
+        (error) => {}
+    );
+};
+
+// STOP SCAN
+document.getElementById("stopBtn").onclick = () => {
+    if (scanner) scanner.stop();
+};
+
+// LOAD HISTORY ON START
+loadHistory();
+
+</script>
+
+</body>
+</html>
